@@ -1,0 +1,1401 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#e8e0d4">
+  <meta name="description" content="Essensplaner für die Familie – Wochenplan und Einkaufsliste">
+  <title>Essenplaner</title>
+  <style>
+    :root {
+      --beige-50: #faf7f2;
+      --beige-100: #f3ede3;
+      --beige-200: #e8e0d4;
+      --beige-300: #d9cfc0;
+      --green-50: #f0f6f1;
+      --green-100: #dce9df;
+      --green-200: #b8d4be;
+      --green-400: #6b9f78;
+      --green-600: #4a7d57;
+      --green-700: #3d6648;
+      --text: #3a342c;
+      --text-muted: #6b6358;
+      --shadow: 0 2px 12px rgba(58, 52, 44, 0.08);
+      --shadow-lg: 0 8px 28px rgba(58, 52, 44, 0.12);
+      --radius: 16px;
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-top: env(safe-area-inset-top, 0px);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(180deg, var(--beige-50) 0%, var(--green-50) 100%);
+      color: var(--text);
+      min-height: 100dvh;
+      line-height: 1.5;
+      padding: calc(1rem + var(--safe-top)) 1rem calc(6.5rem + var(--safe-bottom));
+    }
+
+    .app {
+      max-width: 420px;
+      margin: 0 auto;
+    }
+
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 200;
+      padding: calc(0.625rem + var(--safe-top)) 1rem 0.625rem;
+      pointer-events: none;
+    }
+
+    .top-bar__inner {
+      max-width: 420px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: flex-end;
+      pointer-events: auto;
+    }
+
+    .burger {
+      width: 2.75rem;
+      height: 2.75rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      background: var(--beige-100);
+      border: 1px solid var(--beige-200);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .burger:active {
+      background: var(--beige-200);
+    }
+
+    .burger__line {
+      display: block;
+      width: 1.125rem;
+      height: 2px;
+      background: var(--green-700);
+      border-radius: 1px;
+      transition: transform 0.25s ease, opacity 0.2s ease;
+    }
+
+    .burger[aria-expanded="true"] .burger__line:nth-child(1) {
+      transform: translateY(7px) rotate(45deg);
+    }
+
+    .burger[aria-expanded="true"] .burger__line:nth-child(2) {
+      opacity: 0;
+    }
+
+    .burger[aria-expanded="true"] .burger__line:nth-child(3) {
+      transform: translateY(-7px) rotate(-45deg);
+    }
+
+    .nav-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(58, 52, 44, 0.45);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+      z-index: 210;
+    }
+
+    .nav-overlay.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .nav-drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: min(17.5rem, 88vw);
+      background: var(--beige-50);
+      border-left: 1px solid var(--beige-200);
+      box-shadow: -8px 0 32px rgba(58, 52, 44, 0.12);
+      transform: translateX(100%);
+      transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+      z-index: 220;
+      display: flex;
+      flex-direction: column;
+      padding: calc(1rem + var(--safe-top)) 0 calc(1rem + var(--safe-bottom));
+    }
+
+    .nav-drawer.is-open {
+      transform: translateX(0);
+    }
+
+    .nav-drawer__title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      padding: 0 1.25rem 0.75rem;
+    }
+
+    .nav-drawer__list {
+      list-style: none;
+    }
+
+    .nav-drawer__link {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      padding: 0.9375rem 1.25rem;
+      font: inherit;
+      font-size: 1.0625rem;
+      font-weight: 600;
+      color: var(--text);
+      text-decoration: none;
+      background: transparent;
+      border: none;
+      border-left: 3px solid transparent;
+      cursor: pointer;
+      text-align: left;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .nav-drawer__link:active {
+      background: var(--beige-100);
+    }
+
+    .nav-drawer__link.is-active {
+      color: var(--green-700);
+      background: var(--green-50);
+      border-left-color: var(--green-600);
+    }
+
+    .nav-drawer__icon {
+      flex-shrink: 0;
+      width: 1.375rem;
+      height: 1.375rem;
+      color: var(--green-600);
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.is-active {
+      display: block;
+    }
+
+    .familie-panel {
+      background: var(--beige-100);
+      border: 1px solid var(--beige-200);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.25rem;
+    }
+
+    .familie-panel h2 {
+      font-size: 1.125rem;
+      font-weight: 700;
+      color: var(--green-700);
+      margin-bottom: 0.5rem;
+    }
+
+    .familie-panel p {
+      font-size: 0.95rem;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+
+    .familie-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin-bottom: 1rem;
+    }
+
+    .familie-item {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      padding: 0.875rem;
+      background: var(--beige-50);
+      border: 1px solid var(--beige-200);
+      border-radius: 14px;
+    }
+
+    .familie-item:focus-within {
+      border-color: var(--green-200);
+    }
+
+    .familie-item__row {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+    }
+
+    .familie-item__avatar {
+      flex-shrink: 0;
+      width: 2.25rem;
+      height: 2.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--green-100);
+      color: var(--green-700);
+      font-size: 0.85rem;
+      font-weight: 700;
+      border-radius: 50%;
+    }
+
+    .familie-item__input {
+      flex: 1;
+      min-width: 0;
+      padding: 0.5rem 0;
+      font: inherit;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+      background: transparent;
+      border: none;
+      outline: none;
+    }
+
+    .familie-item__input::placeholder {
+      color: #a89f92;
+      font-weight: 500;
+    }
+
+    .familie-item__remove {
+      flex-shrink: 0;
+      width: 2.5rem;
+      height: 2.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      border-radius: 10px;
+      color: var(--text-muted);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .familie-item__remove:active {
+      background: #f5e8e6;
+      color: #a85a52;
+    }
+
+    .familie-item__remove svg {
+      width: 1.125rem;
+      height: 1.125rem;
+    }
+
+    .familie-item__fields {
+      display: flex;
+      flex-direction: column;
+      gap: 0.625rem;
+      margin-top: 0.75rem;
+      padding-top: 0.75rem;
+      border-top: 1px solid var(--beige-200);
+    }
+
+    .familie-field__label {
+      display: block;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--green-600);
+      margin-bottom: 0.3rem;
+    }
+
+    .familie-field--allergy .familie-field__label {
+      color: #9a6b52;
+    }
+
+    .familie-field__input {
+      width: 100%;
+      padding: 0.625rem 0.75rem;
+      font: inherit;
+      font-size: 0.9rem;
+      color: var(--text);
+      background: #fff;
+      border: 1.5px solid var(--beige-300);
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 0.15s ease;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .familie-field__input::placeholder {
+      color: #a89f92;
+    }
+
+    .familie-field__input:focus {
+      border-color: var(--green-400);
+    }
+
+    .familie-field--allergy .familie-field__input:focus {
+      border-color: #c4a088;
+    }
+
+    .familie-field__hint {
+      display: block;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 0.4rem;
+    }
+
+    .familie-tags + .familie-field__hint {
+      margin-top: 0.35rem;
+    }
+
+    .familie-tags {
+      list-style: none;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.375rem;
+      margin-top: 0.5rem;
+    }
+
+    .familie-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.125rem;
+      max-width: 100%;
+      padding: 0.3rem 0.25rem 0.3rem 0.625rem;
+      background: var(--green-100);
+      color: var(--green-700);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .familie-tag--allergy {
+      background: #f5ebe4;
+      color: #8a5a42;
+    }
+
+    .familie-tag__text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .familie-tag__remove {
+      flex-shrink: 0;
+      width: 1.5rem;
+      height: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      font: inherit;
+      font-size: 1.125rem;
+      line-height: 1;
+      color: inherit;
+      opacity: 0.65;
+      background: transparent;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .familie-tag__remove:active {
+      opacity: 1;
+      background: rgba(0, 0, 0, 0.06);
+    }
+
+    .btn-add-member {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 0.875rem 1rem;
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--green-700);
+      background: var(--green-50);
+      border: 1.5px dashed var(--green-200);
+      border-radius: 12px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn-add-member:active {
+      background: var(--green-100);
+      border-color: var(--green-400);
+    }
+
+    .btn-add-member svg {
+      width: 1.125rem;
+      height: 1.125rem;
+    }
+
+    .familie-empty {
+      text-align: center;
+      padding: 1.25rem 0.75rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+      padding-top: 2.5rem;
+    }
+
+    header h1 {
+      font-size: 1.625rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--green-700);
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      margin-top: 0.25rem;
+    }
+
+    .week-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .day-card {
+      background: var(--beige-100);
+      border: 1px solid var(--beige-200);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1rem 1.125rem;
+      transition: box-shadow 0.2s ease, border-color 0.2s ease;
+    }
+
+    .day-card:focus-within {
+      border-color: var(--green-200);
+      box-shadow: var(--shadow-lg);
+    }
+
+    .day-card__header {
+      display: flex;
+      align-items: center;
+      gap: 0.625rem;
+      margin-bottom: 0.625rem;
+    }
+
+    .day-card__badge {
+      flex-shrink: 0;
+      width: 2.25rem;
+      height: 2.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--green-100);
+      color: var(--green-700);
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      border-radius: 10px;
+    }
+
+    .day-card__title {
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .day-card__input {
+      width: 100%;
+      padding: 0.75rem 0.875rem;
+      font: inherit;
+      font-size: 1rem;
+      color: var(--text);
+      background: var(--beige-50);
+      border: 1.5px solid var(--beige-300);
+      border-radius: 12px;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+      -webkit-appearance: none;
+      appearance: none;
+    }
+
+    .day-card__input::placeholder {
+      color: #a89f92;
+    }
+
+    .day-card__input:focus {
+      border-color: var(--green-400);
+      background: #fff;
+    }
+
+    .footer-bar.is-hidden {
+      display: none;
+    }
+
+    .footer-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 0.75rem 1rem calc(0.75rem + var(--safe-bottom));
+      background: linear-gradient(to top, var(--beige-50) 70%, transparent);
+      pointer-events: none;
+    }
+
+    .footer-bar__inner {
+      max-width: 420px;
+      margin: 0 auto;
+      pointer-events: auto;
+    }
+
+    .btn-primary {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 1rem 1.25rem;
+      font: inherit;
+      font-size: 1.0625rem;
+      font-weight: 600;
+      color: #fff;
+      background: linear-gradient(135deg, var(--green-600), var(--green-700));
+      border: none;
+      border-radius: 14px;
+      box-shadow: 0 4px 16px rgba(74, 125, 87, 0.35);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.98);
+      box-shadow: 0 2px 10px rgba(74, 125, 87, 0.3);
+    }
+
+    .btn-primary svg {
+      width: 1.25rem;
+      height: 1.25rem;
+      flex-shrink: 0;
+    }
+
+    /* Overlay & Modal */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(58, 52, 44, 0.45);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity 0.25s ease, visibility 0.25s ease;
+      z-index: 100;
+    }
+
+    .overlay.is-open {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .modal {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-height: 85dvh;
+      background: var(--beige-50);
+      border-radius: 20px 20px 0 0;
+      box-shadow: 0 -8px 40px rgba(58, 52, 44, 0.18);
+      transform: translateY(100%);
+      transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+      z-index: 101;
+      display: flex;
+      flex-direction: column;
+      padding-bottom: var(--safe-bottom);
+    }
+
+    .modal.is-open {
+      transform: translateY(0);
+    }
+
+    .modal__handle {
+      width: 2.5rem;
+      height: 4px;
+      background: var(--beige-300);
+      border-radius: 2px;
+      margin: 0.75rem auto 0;
+      flex-shrink: 0;
+    }
+
+    .modal__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem 0.75rem;
+      flex-shrink: 0;
+    }
+
+    .modal__header h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--green-700);
+    }
+
+    .btn-close {
+      width: 2.5rem;
+      height: 2.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--beige-200);
+      border: none;
+      border-radius: 50%;
+      color: var(--text-muted);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-close svg {
+      width: 1.125rem;
+      height: 1.125rem;
+    }
+
+    .modal__body {
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 0 1.25rem 1.25rem;
+      flex: 1;
+    }
+
+    .shopping-list {
+      list-style: none;
+    }
+
+    .shopping-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: 0.875rem 1rem;
+      background: var(--green-50);
+      border: 1px solid var(--green-100);
+      border-radius: 12px;
+      margin-bottom: 0.5rem;
+    }
+
+    .shopping-list li:last-child {
+      margin-bottom: 0;
+    }
+
+    .shopping-list__day {
+      flex-shrink: 0;
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--green-600);
+      background: var(--green-100);
+      padding: 0.2rem 0.45rem;
+      border-radius: 6px;
+      min-width: 2.5rem;
+      text-align: center;
+    }
+
+    .shopping-list__dish {
+      font-size: 1rem;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 2rem 1rem;
+      color: var(--text-muted);
+    }
+
+    .empty-state p {
+      font-size: 0.95rem;
+    }
+
+    .modal__actions {
+      padding: 0 1.25rem 1.25rem;
+      flex-shrink: 0;
+    }
+
+    .btn-secondary {
+      width: 100%;
+      padding: 0.875rem;
+      font: inherit;
+      font-size: 0.95rem;
+      font-weight: 600;
+      color: var(--green-700);
+      background: var(--green-100);
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .btn-secondary:active {
+      background: var(--green-200);
+    }
+
+    @media (min-width: 480px) {
+      body {
+        padding-top: calc(2rem + var(--safe-top));
+      }
+
+      header h1 {
+        font-size: 1.875rem;
+      }
+
+      .week-list {
+        gap: 0.875rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <div class="top-bar__inner">
+      <button type="button" class="burger" id="burgerBtn" aria-expanded="false" aria-controls="navDrawer" aria-label="Menü öffnen">
+        <span class="burger__line" aria-hidden="true"></span>
+        <span class="burger__line" aria-hidden="true"></span>
+        <span class="burger__line" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+
+  <div class="nav-overlay" id="navOverlay" hidden></div>
+
+  <nav class="nav-drawer" id="navDrawer" aria-label="Hauptnavigation" hidden>
+    <p class="nav-drawer__title">Menü</p>
+    <ul class="nav-drawer__list">
+      <li>
+        <button type="button" class="nav-drawer__link is-active" data-view="essenplaner">
+          <svg class="nav-drawer__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+            <line x1="16" y1="2" x2="16" y2="6"/>
+            <line x1="8" y1="2" x2="8" y2="6"/>
+            <line x1="3" y1="10" x2="21" y2="10"/>
+          </svg>
+          Essensplaner
+        </button>
+      </li>
+      <li>
+        <button type="button" class="nav-drawer__link" data-view="familie">
+          <svg class="nav-drawer__icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+            <circle cx="9" cy="7" r="4"/>
+            <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+            <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+          </svg>
+          Familie
+        </button>
+      </li>
+    </ul>
+  </nav>
+
+  <div class="app">
+    <section class="view is-active" id="viewEssenplaner" aria-labelledby="pageTitle">
+      <header>
+        <h1 id="pageTitle">Essenplaner</h1>
+        <p>Was kochen wir diese Woche?</p>
+      </header>
+
+      <ul class="week-list" id="weekList" aria-label="Wochenplan Montag bis Sonntag"></ul>
+    </section>
+
+    <section class="view" id="viewFamilie" aria-labelledby="familieTitle" hidden>
+      <header>
+        <h1 id="familieTitle">Familie</h1>
+        <p>Unsere Familienmitglieder</p>
+      </header>
+
+      <div class="familie-panel">
+        <h2>Haushalt</h2>
+        <p>Vorlieben und Allergien mit Enter speichern – als Tags darunter, einzeln löschbar.</p>
+        <ul class="familie-list" id="familieList" aria-label="Familienmitglieder"></ul>
+        <button type="button" class="btn-add-member" id="addFamilieMember">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Familienmitglied hinzufügen
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <div class="footer-bar" id="footerBar">
+    <div class="footer-bar__inner">
+      <button type="button" class="btn-primary" id="showShoppingList" aria-haspopup="dialog">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/>
+          <line x1="3" y1="6" x2="21" y2="6"/>
+          <path d="M16 10a4 4 0 0 1-8 0"/>
+        </svg>
+        Einkaufsliste anzeigen
+      </button>
+    </div>
+  </div>
+
+  <div class="overlay" id="overlay" hidden></div>
+
+  <div class="modal" id="shoppingModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal__handle" aria-hidden="true"></div>
+    <div class="modal__header">
+      <h2 id="modalTitle">Einkaufsliste</h2>
+      <button type="button" class="btn-close" id="closeModal" aria-label="Schließen">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="modal__body" id="modalBody"></div>
+    <div class="modal__actions">
+      <button type="button" class="btn-secondary" id="copyList">Liste kopieren</button>
+    </div>
+  </div>
+
+  <script>
+    const DAYS = [
+      { key: 'mo', short: 'Mo', name: 'Montag' },
+      { key: 'di', short: 'Di', name: 'Dienstag' },
+      { key: 'mi', short: 'Mi', name: 'Mittwoch' },
+      { key: 'do', short: 'Do', name: 'Donnerstag' },
+      { key: 'fr', short: 'Fr', name: 'Freitag' },
+      { key: 'sa', short: 'Sa', name: 'Samstag' },
+      { key: 'so', short: 'So', name: 'Sonntag' }
+    ];
+
+    const STORAGE_KEY = 'essenplaner-meals';
+    const FAMILY_STORAGE_KEY = 'essenplaner-family';
+
+    const DEFAULT_FAMILY = [
+      { id: 'f1', name: 'Mama', preferences: [], allergies: [] },
+      { id: 'f2', name: 'Papa', preferences: [], allergies: [] },
+      { id: 'f3', name: 'Lea', preferences: [], allergies: [] },
+      { id: 'f4', name: 'Ben', preferences: [], allergies: [] }
+    ];
+
+    const weekList = document.getElementById('weekList');
+    const familieList = document.getElementById('familieList');
+    const addFamilieMemberBtn = document.getElementById('addFamilieMember');
+    const showBtn = document.getElementById('showShoppingList');
+    const overlay = document.getElementById('overlay');
+    const modal = document.getElementById('shoppingModal');
+    const modalBody = document.getElementById('modalBody');
+    const closeBtn = document.getElementById('closeModal');
+    const copyBtn = document.getElementById('copyList');
+    const burgerBtn = document.getElementById('burgerBtn');
+    const navOverlay = document.getElementById('navOverlay');
+    const navDrawer = document.getElementById('navDrawer');
+    const navLinks = document.querySelectorAll('.nav-drawer__link');
+    const viewEssenplaner = document.getElementById('viewEssenplaner');
+    const viewFamilie = document.getElementById('viewFamilie');
+    const footerBar = document.getElementById('footerBar');
+
+    const VIEWS = {
+      essenplaner: { section: viewEssenplaner, footer: true },
+      familie: { section: viewFamilie, footer: false }
+    };
+
+    function openNav() {
+      navOverlay.hidden = false;
+      navDrawer.hidden = false;
+      burgerBtn.setAttribute('aria-expanded', 'true');
+      burgerBtn.setAttribute('aria-label', 'Menü schließen');
+      requestAnimationFrame(() => {
+        navOverlay.classList.add('is-open');
+        navDrawer.classList.add('is-open');
+      });
+    }
+
+    function closeNav() {
+      navOverlay.classList.remove('is-open');
+      navDrawer.classList.remove('is-open');
+      burgerBtn.setAttribute('aria-expanded', 'false');
+      burgerBtn.setAttribute('aria-label', 'Menü öffnen');
+      setTimeout(() => {
+        navOverlay.hidden = true;
+        navDrawer.hidden = true;
+      }, 300);
+    }
+
+    function toggleNav() {
+      if (burgerBtn.getAttribute('aria-expanded') === 'true') {
+        closeNav();
+      } else {
+        openNav();
+      }
+    }
+
+    function switchView(viewId) {
+      Object.entries(VIEWS).forEach(([id, { section }]) => {
+        const active = id === viewId;
+        section.classList.toggle('is-active', active);
+        section.hidden = !active;
+      });
+      footerBar.classList.toggle('is-hidden', viewId !== 'essenplaner');
+      navLinks.forEach((link) => {
+        link.classList.toggle('is-active', link.dataset.view === viewId);
+      });
+    }
+
+    burgerBtn.addEventListener('click', toggleNav);
+    navOverlay.addEventListener('click', closeNav);
+    navLinks.forEach((link) => {
+      link.addEventListener('click', () => {
+        switchView(link.dataset.view);
+        closeNav();
+      });
+    });
+
+    function loadMeals() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveMeals(meals) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(meals));
+    }
+
+    function getMealsFromInputs() {
+      const meals = {};
+      DAYS.forEach(({ key }) => {
+        const input = document.getElementById(`meal-${key}`);
+        meals[key] = input ? input.value.trim() : '';
+      });
+      return meals;
+    }
+
+    function renderWeekList(meals) {
+      weekList.innerHTML = DAYS.map(({ key, short, name }) => `
+        <li class="day-card">
+          <div class="day-card__header">
+            <span class="day-card__badge" aria-hidden="true">${short}</span>
+            <span class="day-card__title">${name}</span>
+          </div>
+          <label class="visually-hidden" for="meal-${key}">Gericht für ${name}</label>
+          <input
+            type="text"
+            class="day-card__input"
+            id="meal-${key}"
+            name="meal-${key}"
+            placeholder="z. B. Pasta mit Tomatensauce"
+            value="${escapeHtml(meals[key] || '')}"
+            autocomplete="off"
+            enterkeyhint="next"
+          >
+        </li>
+      `).join('');
+
+      DAYS.forEach(({ key }) => {
+        const input = document.getElementById(`meal-${key}`);
+        input.addEventListener('input', debounce(() => {
+          saveMeals(getMealsFromInputs());
+        }, 300));
+      });
+    }
+
+    function escapeHtml(str) {
+      const div = document.createElement('div');
+      div.textContent = str;
+      return div.innerHTML;
+    }
+
+    function debounce(fn, ms) {
+      let t;
+      return (...args) => {
+        clearTimeout(t);
+        t = setTimeout(() => fn(...args), ms);
+      };
+    }
+
+    function createMemberId() {
+      return typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID()
+        : `f${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function getInitial(name) {
+      const trimmed = (name || '').trim();
+      return trimmed ? trimmed.charAt(0).toUpperCase() : '?';
+    }
+
+    function normalizeTags(value) {
+      if (Array.isArray(value)) {
+        return value.map((v) => String(v).trim()).filter(Boolean);
+      }
+      if (typeof value === 'string' && value.trim()) {
+        return value.split(/[,;]+/).map((s) => s.trim()).filter(Boolean);
+      }
+      return [];
+    }
+
+    function loadFamily() {
+      try {
+        const raw = localStorage.getItem(FAMILY_STORAGE_KEY);
+        if (!raw) return [...DEFAULT_FAMILY];
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [...DEFAULT_FAMILY];
+        return parsed
+          .filter((m) => m && typeof m.id === 'string')
+          .map((m) => ({
+            id: m.id,
+            name: String(m.name || '').trim(),
+            preferences: normalizeTags(m.preferences ?? m.vorlieben),
+            allergies: normalizeTags(m.allergies)
+          }));
+      } catch {
+        return [...DEFAULT_FAMILY];
+      }
+    }
+
+    function saveFamily(members) {
+      localStorage.setItem(FAMILY_STORAGE_KEY, JSON.stringify(members));
+    }
+
+    let familyMembers = loadFamily();
+
+    function getTagsFromItem(item, field) {
+      const list = item.querySelector(`[data-tag-list="${field}"]`);
+      if (!list) return [];
+      return [...list.querySelectorAll('.familie-tag__text')].map((el) => el.textContent.trim()).filter(Boolean);
+    }
+
+    function getFamilyFromDom() {
+      return [...familieList.querySelectorAll('.familie-item')].map((item) => ({
+        id: item.dataset.id,
+        name: item.querySelector('[data-field="name"]')?.value.trim() || '',
+        preferences: getTagsFromItem(item, 'preferences'),
+        allergies: getTagsFromItem(item, 'allergies')
+      }));
+    }
+
+    function updateAvatarForInput(input) {
+      const avatar = input.closest('.familie-item')?.querySelector('.familie-item__avatar');
+      if (avatar) avatar.textContent = getInitial(input.value);
+    }
+
+    function renderTagsHtml(tags, field) {
+      if (!tags.length) return '';
+      const label = field === 'preferences' ? 'Gespeicherte Vorlieben' : 'Gespeicherte Allergien';
+      const allergyClass = field === 'allergies' ? ' familie-tag--allergy' : '';
+      return `
+        <ul class="familie-tags" data-tag-list="${field}" aria-label="${label}">
+          ${tags.map((tag) => `
+            <li class="familie-tag${allergyClass}">
+              <span class="familie-tag__text">${escapeHtml(tag)}</span>
+              <button type="button" class="familie-tag__remove" data-tag-remove="${field}" aria-label="${escapeHtml(tag)} entfernen">×</button>
+            </li>
+          `).join('')}
+        </ul>
+      `;
+    }
+
+    function ensureTagList(item, field) {
+      let list = item.querySelector(`[data-tag-list="${field}"]`);
+      if (list) return list;
+      const fieldEl = item.querySelector(`[data-tag-field="${field}"]`);
+      if (!fieldEl) return null;
+      list = document.createElement('ul');
+      list.className = 'familie-tags';
+      list.dataset.tagList = field;
+      list.setAttribute('aria-label', field === 'preferences' ? 'Gespeicherte Vorlieben' : 'Gespeicherte Allergien');
+      fieldEl.appendChild(list);
+      return list;
+    }
+
+    function appendTagToDom(item, field, tag) {
+      const tags = getTagsFromItem(item, field);
+      if (tags.some((t) => t.toLowerCase() === tag.toLowerCase())) return false;
+      const list = ensureTagList(item, field);
+      if (!list) return false;
+      const allergyClass = field === 'allergies' ? ' familie-tag--allergy' : '';
+      const li = document.createElement('li');
+      li.className = `familie-tag${allergyClass}`;
+      li.innerHTML = `
+        <span class="familie-tag__text">${escapeHtml(tag)}</span>
+        <button type="button" class="familie-tag__remove" data-tag-remove="${field}" aria-label="${escapeHtml(tag)} entfernen">×</button>
+      `;
+      li.querySelector('.familie-tag__remove').addEventListener('click', () => {
+        li.remove();
+        if (!list.children.length) list.remove();
+        saveFamily(getFamilyFromDom());
+      });
+      list.appendChild(li);
+      return true;
+    }
+
+    function addTagFromInput(input) {
+      const value = input.value.trim();
+      if (!value) return;
+      const item = input.closest('.familie-item');
+      const field = input.dataset.tagInput;
+      if (appendTagToDom(item, field, value)) {
+        input.value = '';
+        saveFamily(getFamilyFromDom());
+      }
+    }
+
+    function bindFamilyFieldListeners() {
+      familieList.querySelectorAll('[data-field="name"]').forEach((input) => {
+        input.addEventListener('input', () => {
+          updateAvatarForInput(input);
+          debouncedSaveFamily();
+        });
+      });
+
+      familieList.querySelectorAll('[data-tag-input]').forEach((input) => {
+        input.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            addTagFromInput(input);
+          }
+        });
+      });
+
+      familieList.querySelectorAll('.familie-tag__remove').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const list = btn.closest('.familie-tags');
+          btn.closest('.familie-tag')?.remove();
+          if (list && !list.children.length) list.remove();
+          saveFamily(getFamilyFromDom());
+        });
+      });
+    }
+
+    function renderFamilyList(members) {
+      familyMembers = members;
+
+      if (members.length === 0) {
+        familieList.innerHTML = '<li class="familie-empty">Noch keine Familienmitglieder. Tippe unten auf „Hinzufügen“.</li>';
+        return;
+      }
+
+      familieList.innerHTML = members.map((member) => `
+        <li class="familie-item" data-id="${escapeHtml(member.id)}">
+          <div class="familie-item__row">
+            <span class="familie-item__avatar" aria-hidden="true">${escapeHtml(getInitial(member.name))}</span>
+            <label class="visually-hidden" for="member-${escapeHtml(member.id)}">Name</label>
+            <input
+              type="text"
+              class="familie-item__input"
+              id="member-${escapeHtml(member.id)}"
+              data-field="name"
+              value="${escapeHtml(member.name)}"
+              placeholder="Name eingeben"
+              autocomplete="off"
+              enterkeyhint="next"
+            >
+            <button type="button" class="familie-item__remove" data-remove="${escapeHtml(member.id)}" aria-label="${escapeHtml(member.name || 'Mitglied')} entfernen">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"/>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
+              </svg>
+            </button>
+          </div>
+          <div class="familie-item__fields">
+            <div class="familie-field" data-tag-field="preferences">
+              <label class="familie-field__label" for="pref-input-${escapeHtml(member.id)}">Vorlieben</label>
+              <input
+                type="text"
+                class="familie-field__input"
+                id="pref-input-${escapeHtml(member.id)}"
+                data-tag-input="preferences"
+                placeholder="z. B. Pasta"
+                autocomplete="off"
+                enterkeyhint="done"
+              >
+              ${renderTagsHtml(member.preferences, 'preferences')}
+              <span class="familie-field__hint">Enter zum Speichern</span>
+            </div>
+            <div class="familie-field familie-field--allergy" data-tag-field="allergies">
+              <label class="familie-field__label" for="allergy-input-${escapeHtml(member.id)}">Allergien</label>
+              <input
+                type="text"
+                class="familie-field__input"
+                id="allergy-input-${escapeHtml(member.id)}"
+                data-tag-input="allergies"
+                placeholder="z. B. Nüsse"
+                autocomplete="off"
+                enterkeyhint="done"
+              >
+              ${renderTagsHtml(member.allergies, 'allergies')}
+              <span class="familie-field__hint">Enter zum Speichern</span>
+            </div>
+          </div>
+        </li>
+      `).join('');
+
+      bindFamilyFieldListeners();
+
+      familieList.querySelectorAll('.familie-item__remove').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          removeFamilyMember(btn.dataset.remove);
+        });
+      });
+    }
+
+    const debouncedSaveFamily = debounce(() => {
+      saveFamily(getFamilyFromDom());
+    }, 300);
+
+    function addFamilyMember() {
+      const members = getFamilyFromDom();
+      const newMember = { id: createMemberId(), name: '', preferences: [], allergies: [] };
+      members.push(newMember);
+      saveFamily(members);
+      renderFamilyList(members);
+      const input = document.getElementById(`member-${newMember.id}`);
+      input?.focus();
+    }
+
+    function removeFamilyMember(id) {
+      const members = getFamilyFromDom().filter((m) => m.id !== id);
+      saveFamily(members);
+      renderFamilyList(members);
+    }
+
+    addFamilieMemberBtn.addEventListener('click', addFamilyMember);
+
+    function getFilledMeals() {
+      return DAYS.map(day => ({
+        ...day,
+        dish: (document.getElementById(`meal-${day.key}`)?.value || '').trim()
+      })).filter(d => d.dish.length > 0);
+    }
+
+    function buildShoppingListHtml(items) {
+      if (items.length === 0) {
+        return `
+          <div class="empty-state">
+            <p>Noch keine Gerichte eingetragen.</p>
+            <p style="margin-top:0.5rem;font-size:0.85rem;">Trage deine Mahlzeiten oben ein – dann erscheinen sie hier.</p>
+          </div>
+        `;
+      }
+      return `
+        <ul class="shopping-list">
+          ${items.map(({ short, name, dish }) => `
+            <li>
+              <span class="shopping-list__day" title="${name}">${short}</span>
+              <span class="shopping-list__dish">${escapeHtml(dish)}</span>
+            </li>
+          `).join('')}
+        </ul>
+      `;
+    }
+
+    function buildPlainTextList(items) {
+      if (items.length === 0) return '';
+      return items.map(({ name, dish }) => `${name}: ${dish}`).join('\n');
+    }
+
+    function openModal() {
+      const items = getFilledMeals();
+      modalBody.innerHTML = buildShoppingListHtml(items);
+      overlay.hidden = false;
+      modal.hidden = false;
+      requestAnimationFrame(() => {
+        overlay.classList.add('is-open');
+        modal.classList.add('is-open');
+      });
+      document.body.style.overflow = 'hidden';
+      closeBtn.focus();
+    }
+
+    function closeModal() {
+      overlay.classList.remove('is-open');
+      modal.classList.remove('is-open');
+      document.body.style.overflow = '';
+      setTimeout(() => {
+        overlay.hidden = true;
+        modal.hidden = true;
+      }, 300);
+      showBtn.focus();
+    }
+
+    showBtn.addEventListener('click', openModal);
+    closeBtn.addEventListener('click', closeModal);
+    overlay.addEventListener('click', closeModal);
+
+    copyBtn.addEventListener('click', async () => {
+      const text = buildPlainTextList(getFilledMeals());
+      if (!text) {
+        copyBtn.textContent = 'Nichts zum Kopieren';
+        setTimeout(() => { copyBtn.textContent = 'Liste kopieren'; }, 2000);
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        copyBtn.textContent = 'Kopiert!';
+      } catch {
+        copyBtn.textContent = 'Kopieren fehlgeschlagen';
+      }
+      setTimeout(() => { copyBtn.textContent = 'Liste kopieren'; }, 2000);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (burgerBtn.getAttribute('aria-expanded') === 'true') {
+        closeNav();
+        return;
+      }
+      if (modal.classList.contains('is-open')) {
+        closeModal();
+      }
+    });
+
+    const style = document.createElement('style');
+    style.textContent = '.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}';
+    document.head.appendChild(style);
+
+    const meals = loadMeals();
+    renderWeekList(meals);
+    renderFamilyList(familyMembers);
+  </script>
+</body>
+</html>
